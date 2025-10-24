@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+
+
+:root {
+  --bg-color: 0 0% 100%;      /* white background */
+  --dot-color: 220 70% 30%;   /* dark teal-ish */
+  --dot-size: 4px;
+  --dot-space: 25px;
+}
+
+.dotted-background {
+  background-color: hsl(var(--bg-color));
+  background-image: radial-gradient(hsl(var(--dot-color)) var(--dot-size), transparent var(--dot-size));
+  background-size: var(--dot-space) var(--dot-space);
+  background-position: center center;
+}
