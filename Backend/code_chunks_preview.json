@@ -1,0 +1,639 @@
+{
+  "chunks": [
+    {
+      "function_name": "get_settings",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\config\\settings.py",
+      "called_functions": [
+        "Settings"
+      ],
+      "code": "def get_settings():\n    return Settings()",
+      "resolved_calls": [
+        {
+          "function": "Settings",
+          "target_files": [
+            "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\config\\settings.py"
+          ]
+        }
+      ],
+      "unresolved_calls": [],
+      "referenced_files": [
+        "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\config\\settings.py"
+      ]
+    },
+    {
+      "function_name": "get_session_history",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\chatbot.py",
+      "called_functions": [
+        "InMemoryChatMessageHistory"
+      ],
+      "code": "def get_session_history(session_id: str) -> BaseChatMessageHistory:\n    if session_id not in store:\n        store[session_id] = InMemoryChatMessageHistory()\n    return store[session_id]",
+      "resolved_calls": [],
+      "unresolved_calls": [
+        "InMemoryChatMessageHistory"
+      ],
+      "referenced_files": []
+    },
+    {
+      "function_name": "process_legal_query",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\chatbot.py",
+      "called_functions": [
+        "prompt_template.format",
+        "PromptTemplate",
+        "with_message_history.invoke",
+        "HumanMessage",
+        "InMemoryChatMessageHistory",
+        "HTTPException",
+        "uuid.uuid4",
+        "logger.info",
+        "get_session_history",
+        "str",
+        "router.post",
+        "logger.error",
+        "session_history.add_user_message"
+      ],
+      "code": "def process_legal_query(request: QueryRequest):\n    logger.info(f\"Processing query: {request.query} for session: {request.session_id}\")\n\n    if not request.session_id:\n        logger.error(\"Session ID is missing.\")\n        raise HTTPException(status_code=400, detail=\"Session ID is required.\")\n\n    if request.new_chat:\n        request.session_id = str(uuid.uuid4())\n        store[request.session_id] = InMemoryChatMessageHistory()\n        logger.info(f\"Started new chat with session ID: {request.session_id}\")\n\n    prompt_template = PromptTemplate(\n        input_variables=[\"query\"],\n        template=\"\"\"You are an Indian legal assistant chatbot. Based on the following legal question, give a human-like response:\n        \n        Question: {query}\n        \n        Response:\n        \"\"\"\n    )\n\n    final_prompt = prompt_template.format(query=request.query)\n    config = {\"configurable\": {\"session_id\": request.session_id}}\n\n    try:\n        session_history = get_session_history(request.session_id)\n        session_history.add_user_message(request.query)\n\n        response = with_message_history.invoke(\n            [HumanMessage(content=final_prompt)],\n            config=config,\n        )\n        \n        logger.info(f\"Model response: {response.content}\")\n        return {\"response\": response.content, \"session_id\": request.session_id}\n    except Exception as e:\n        logger.error(f\"Error processing query: {str(e)}\")\n        raise HTTPException(status_code=500, detail=\"An internal server error occurred.\")",
+      "resolved_calls": [
+        {
+          "function": "get_session_history",
+          "target_files": [
+            "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\chatbot.py"
+          ]
+        }
+      ],
+      "unresolved_calls": [
+        "prompt_template.format",
+        "PromptTemplate",
+        "with_message_history.invoke",
+        "HumanMessage",
+        "InMemoryChatMessageHistory",
+        "HTTPException",
+        "uuid.uuid4",
+        "logger.info",
+        "str",
+        "router.post",
+        "logger.error",
+        "session_history.add_user_message"
+      ],
+      "referenced_files": [
+        "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\chatbot.py"
+      ]
+    },
+    {
+      "function_name": "start_new_chat",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\chatbot.py",
+      "called_functions": [
+        "InMemoryChatMessageHistory",
+        "uuid.uuid4",
+        "logger.info",
+        "str",
+        "router.post"
+      ],
+      "code": "def start_new_chat():\n    session_id = str(uuid.uuid4())\n    logger.info(f\"New chat started with session ID: {session_id}\")\n    store[session_id] = InMemoryChatMessageHistory()\n    return {\"session_id\": session_id}",
+      "resolved_calls": [],
+      "unresolved_calls": [
+        "InMemoryChatMessageHistory",
+        "uuid.uuid4",
+        "logger.info",
+        "str",
+        "router.post"
+      ],
+      "referenced_files": []
+    },
+    {
+      "function_name": "save_chat",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\chatbot.py",
+      "called_functions": [
+        "new_history.add_user_message",
+        "new_history.add_ai_message",
+        "logger.warning",
+        "InMemoryChatMessageHistory",
+        "logger.info",
+        "router.post"
+      ],
+      "code": "def save_chat(session_id: str, chat_history: List[ChatMessage]):\n    if session_id not in store:\n        logger.warning(f\"Session ID {session_id} not found. Creating new history.\")\n\n    new_history = InMemoryChatMessageHistory()\n    for message in chat_history:\n        if message.sender == \"user\":\n            new_history.add_user_message(message.content)\n        else:\n            new_history.add_ai_message(message.content)\n\n    store[session_id] = new_history\n    logger.info(f\"Chat history saved for session ID: {session_id}\")\n    return {\"message\": \"Chat history saved successfully\"}",
+      "resolved_calls": [],
+      "unresolved_calls": [
+        "new_history.add_user_message",
+        "new_history.add_ai_message",
+        "logger.warning",
+        "InMemoryChatMessageHistory",
+        "logger.info",
+        "router.post"
+      ],
+      "referenced_files": []
+    },
+    {
+      "function_name": "get_chat_history",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\chatbot.py",
+      "called_functions": [
+        "logger.warning",
+        "logger.info",
+        "router.get",
+        "HTTPException"
+      ],
+      "code": "def get_chat_history(session_id: str):\n    if session_id not in store:\n        logger.warning(f\"Chat history requested for non-existent session ID: {session_id}\")\n        raise HTTPException(status_code=404, detail=\"Session ID not found.\")\n\n    chat_history = store[session_id].messages\n    logger.info(f\"Retrieved chat history for session ID: {session_id}\")\n    return {\"chat_history\": chat_history}",
+      "resolved_calls": [],
+      "unresolved_calls": [
+        "logger.warning",
+        "logger.info",
+        "router.get",
+        "HTTPException"
+      ],
+      "referenced_files": []
+    },
+    {
+      "function_name": "process_pdf_and_ask_question",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\doc_qna.py",
+      "called_functions": [
+        "temp_pdf.write",
+        "tempfile.NamedTemporaryFile",
+        "PyPDFLoader",
+        "logger.error",
+        "PromptTemplate.from_template",
+        "file_loader.load_and_split",
+        "HTTPException",
+        "logger.info",
+        "chain.invoke",
+        "FakeEmbeddings",
+        "ChatGroq",
+        "StrOutputParser",
+        "splitter.split_documents",
+        "str",
+        "RunnableParallel",
+        "RunnablePassthrough",
+        "FAISS.from_documents",
+        "vector_storage.as_retriever",
+        "RecursiveCharacterTextSplitter"
+      ],
+      "code": "def process_pdf_and_ask_question(pdf_file: bytes, question: str):\n    logger.info(\"Processing PDF and generating answer\")\n    \n    with tempfile.NamedTemporaryFile(delete=False, suffix=\".pdf\") as temp_pdf:\n        temp_pdf.write(pdf_file)\n        temp_pdf_path = temp_pdf.name\n\n    try:\n        file_loader = PyPDFLoader(temp_pdf_path)\n        pages = file_loader.load_and_split()\n\n        splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=200)\n        docs = splitter.split_documents(pages)\n\n        vector_storage = FAISS.from_documents(docs, FakeEmbeddings(size=1352))\n        retriever = vector_storage.as_retriever()\n\n        question_template = \"\"\"\n        You are a Smart Bot that answers questions based on the context given to you.\n        Return the answer and don't make up things on your own.\n        context: {context}\n        question: {question}\n        \"\"\"\n        prompt = PromptTemplate.from_template(template=question_template)\n\n        parser = StrOutputParser()\n        groq_model = ChatGroq(\n            api_key=settings.API_KEY,\n            model_name=settings.MODEL_NAME,\n            temperature=settings.TEMPERATURE\n        )\n\n        result = RunnableParallel(\n            context=retriever,\n            question=RunnablePassthrough()\n        )\n        chain = result | prompt | groq_model | parser\n\n        answer = chain.invoke(question)\n        logger.info(\"Successfully generated answer\")\n        return answer\n\n    except Exception as e:\n        logger.error(f\"Error processing PDF and generating answer: {str(e)}\")\n        raise HTTPException(status_code=500, detail=f\"Error processing request: {str(e)}\")",
+      "resolved_calls": [],
+      "unresolved_calls": [
+        "temp_pdf.write",
+        "tempfile.NamedTemporaryFile",
+        "PyPDFLoader",
+        "logger.error",
+        "PromptTemplate.from_template",
+        "file_loader.load_and_split",
+        "HTTPException",
+        "logger.info",
+        "chain.invoke",
+        "FakeEmbeddings",
+        "ChatGroq",
+        "StrOutputParser",
+        "splitter.split_documents",
+        "str",
+        "RunnableParallel",
+        "RunnablePassthrough",
+        "FAISS.from_documents",
+        "vector_storage.as_retriever",
+        "RecursiveCharacterTextSplitter"
+      ],
+      "referenced_files": []
+    },
+    {
+      "function_name": "generate_summary",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\summarizer.py",
+      "called_functions": [
+        "PromptTemplate",
+        "LLMChain",
+        "chain.run"
+      ],
+      "code": "def generate_summary(text: str) -> str:\n    prompt = PromptTemplate(\n        input_variables=[\"text\"],\n        template=\"Summarize the following text:\\n\\n{text}\"\n    )\n\n    chain = LLMChain(llm=model, prompt=prompt, output_parser=parser)\n    result = chain.run(text=text)\n    return result",
+      "resolved_calls": [],
+      "unresolved_calls": [
+        "PromptTemplate",
+        "LLMChain",
+        "chain.run"
+      ],
+      "referenced_files": []
+    },
+    {
+      "function_name": "pdf_to_text",
+      "file_path": "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\utils\\pdf_utils.py",
+      "called_functions": [
+        "str",
+        "fitz.open",
+        "page.get_text",
+        "HTTPException"
+      ],
+      "code": "def pdf_to_text(pdf_data: bytes) -> str:\n    try:\n        doc = fitz.open(stream=pdf_data, filetype=\"pdf\")\n        text = \"\"\n        for page in doc:\n            text += page.get_text(\"text\")\n        return text\n    except Exception as e:\n        raise HTTPException(status_code=500, detail=f\"Error processing PDF: {str(e)}\")",
+      "resolved_calls": [],
+      "unresolved_calls": [
+        "str",
+        "fitz.open",
+        "page.get_text",
+        "HTTPException"
+      ],
+      "referenced_files": []
+    }
+  ],
+  "files_info": {
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\main.py": {
+      "imports": [
+        {
+          "module": "fastapi",
+          "name": "FastAPI",
+          "asname": null
+        },
+        {
+          "module": "fastapi.middleware.cors",
+          "name": "CORSMiddleware",
+          "asname": null
+        },
+        {
+          "module": "backend.services",
+          "name": "chatbot",
+          "asname": null
+        },
+        {
+          "module": "backend.services",
+          "name": "summarizer",
+          "asname": null
+        },
+        {
+          "module": "backend.services",
+          "name": "doc_qna",
+          "asname": null
+        },
+        {
+          "module": "backend.services",
+          "name": "drafter",
+          "asname": null
+        },
+        {
+          "module": "backend.config.settings",
+          "name": "get_settings",
+          "asname": null
+        },
+        {
+          "module": "uvicorn",
+          "asname": null
+        }
+      ],
+      "exports": []
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\__init__.py": {
+      "imports": [],
+      "exports": []
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\config\\settings.py": {
+      "imports": [
+        {
+          "module": "pydantic_settings",
+          "name": "BaseSettings",
+          "asname": null
+        },
+        {
+          "module": "functools",
+          "name": "lru_cache",
+          "asname": null
+        }
+      ],
+      "exports": [
+        "Settings",
+        "get_settings"
+      ]
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\config\\__init__.py": {
+      "imports": [],
+      "exports": []
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\chatbot.py": {
+      "imports": [
+        {
+          "module": "fastapi",
+          "name": "APIRouter",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "HTTPException",
+          "asname": null
+        },
+        {
+          "module": "pydantic",
+          "name": "BaseModel",
+          "asname": null
+        },
+        {
+          "module": "uuid",
+          "asname": null
+        },
+        {
+          "module": "logging",
+          "asname": null
+        },
+        {
+          "module": "langchain.prompts",
+          "name": "PromptTemplate",
+          "asname": null
+        },
+        {
+          "module": "langchain_groq",
+          "name": "ChatGroq",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.messages",
+          "name": "HumanMessage",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.chat_history",
+          "name": "InMemoryChatMessageHistory",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.chat_history",
+          "name": "BaseChatMessageHistory",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.runnables.history",
+          "name": "RunnableWithMessageHistory",
+          "asname": null
+        },
+        {
+          "module": "typing",
+          "name": "Optional",
+          "asname": null
+        },
+        {
+          "module": "typing",
+          "name": "List",
+          "asname": null
+        },
+        {
+          "module": "backend.config.settings",
+          "name": "get_settings",
+          "asname": null
+        }
+      ],
+      "exports": [
+        "ChatMessage",
+        "QueryRequest",
+        "get_chat_history",
+        "get_session_history",
+        "process_legal_query",
+        "save_chat",
+        "start_new_chat"
+      ]
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\doc_qna.py": {
+      "imports": [
+        {
+          "module": "fastapi",
+          "name": "APIRouter",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "File",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "Form",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "UploadFile",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "HTTPException",
+          "asname": null
+        },
+        {
+          "module": "tempfile",
+          "asname": null
+        },
+        {
+          "module": "logging",
+          "asname": null
+        },
+        {
+          "module": "langchain.text_splitter",
+          "name": "RecursiveCharacterTextSplitter",
+          "asname": null
+        },
+        {
+          "module": "langchain_community.vectorstores",
+          "name": "FAISS",
+          "asname": null
+        },
+        {
+          "module": "langchain_community.embeddings",
+          "name": "FakeEmbeddings",
+          "asname": null
+        },
+        {
+          "module": "langchain.prompts",
+          "name": "PromptTemplate",
+          "asname": null
+        },
+        {
+          "module": "langchain_community.document_loaders",
+          "name": "PyPDFLoader",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.runnables",
+          "name": "RunnableParallel",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.runnables",
+          "name": "RunnablePassthrough",
+          "asname": null
+        },
+        {
+          "module": "langchain_groq",
+          "name": "ChatGroq",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.output_parsers",
+          "name": "StrOutputParser",
+          "asname": null
+        },
+        {
+          "module": "backend.config.settings",
+          "name": "get_settings",
+          "asname": null
+        }
+      ],
+      "exports": [
+        "process_pdf_and_ask_question"
+      ]
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\drafter.py": {
+      "imports": [
+        {
+          "module": "fastapi",
+          "name": "APIRouter",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "HTTPException",
+          "asname": null
+        },
+        {
+          "module": "typing",
+          "name": "Dict",
+          "asname": null
+        },
+        {
+          "module": "typing",
+          "name": "Any",
+          "asname": null
+        },
+        {
+          "module": "typing",
+          "name": "List",
+          "asname": null
+        },
+        {
+          "module": "logging",
+          "asname": null
+        },
+        {
+          "module": "fastapi.responses",
+          "name": "FileResponse",
+          "asname": null
+        },
+        {
+          "module": "langchain_groq",
+          "name": "ChatGroq",
+          "asname": null
+        },
+        {
+          "module": "langchain.prompts",
+          "name": "PromptTemplate",
+          "asname": null
+        },
+        {
+          "module": "langchain.chains",
+          "name": "LLMChain",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.output_parsers",
+          "name": "StrOutputParser",
+          "asname": null
+        },
+        {
+          "module": "docx",
+          "name": "Document",
+          "asname": null
+        },
+        {
+          "module": "reportlab.pdfgen",
+          "name": "canvas",
+          "asname": null
+        },
+        {
+          "module": "backend.config.settings",
+          "name": "get_settings",
+          "asname": null
+        },
+        {
+          "module": "tempfile",
+          "asname": null
+        },
+        {
+          "module": "os",
+          "asname": null
+        }
+      ],
+      "exports": []
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\summarizer.py": {
+      "imports": [
+        {
+          "module": "fastapi",
+          "name": "APIRouter",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "HTTPException",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "Request",
+          "asname": null
+        },
+        {
+          "module": "requests",
+          "asname": null
+        },
+        {
+          "module": "logging",
+          "asname": null
+        },
+        {
+          "module": "langchain_groq",
+          "name": "ChatGroq",
+          "asname": null
+        },
+        {
+          "module": "langchain.prompts",
+          "name": "PromptTemplate",
+          "asname": null
+        },
+        {
+          "module": "langchain.chains",
+          "name": "LLMChain",
+          "asname": null
+        },
+        {
+          "module": "langchain_core.output_parsers",
+          "name": "StrOutputParser",
+          "asname": null
+        },
+        {
+          "module": "backend.config.settings",
+          "name": "get_settings",
+          "asname": null
+        },
+        {
+          "module": "backend.utils.pdf_utils",
+          "name": "pdf_to_text",
+          "asname": null
+        }
+      ],
+      "exports": [
+        "generate_summary"
+      ]
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\services\\__init__.py": {
+      "imports": [],
+      "exports": []
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\utils\\pdf_utils.py": {
+      "imports": [
+        {
+          "module": "fitz",
+          "asname": null
+        },
+        {
+          "module": "fastapi",
+          "name": "HTTPException",
+          "asname": null
+        }
+      ],
+      "exports": [
+        "pdf_to_text"
+      ]
+    },
+    "repo_8b6bac10376b40e197185ad66c6f1168\\backend\\backend\\utils\\__init__.py": {
+      "imports": [],
+      "exports": []
+    }
+  }
+}
