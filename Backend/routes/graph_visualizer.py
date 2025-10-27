@@ -214,4 +214,3 @@ async def analyze_repo(request: RepoRequest): # Changed to accept RepoRequest mo
                 # Log error if cleanup fails for reasons other than permissions
                 print(f"Failed to clean up temporary directory {temp_dir}: {cleanup_exc}")
         # --- End Cleanup ---
-

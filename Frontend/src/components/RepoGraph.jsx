@@ -6,6 +6,7 @@ export default function RepoGraph({ graphData }) {
   const [hoveredNode, setHoveredNode] = useState(null)
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 })
 
+  console.log(graphData)
   useEffect(() => {
     if (!graphData) return
     setData(graphData)
